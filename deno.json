@@ -1,0 +1,23 @@
+{
+  "name": "java-to-js",
+  "version": "0.1.0",
+  "exports": "./app/js/Left4kDead.js",
+  "tasks": {
+    "start": "deno serve --watch --port 1234 --allow-read=app server.ts",
+    "build": "deno bundle app/js/Left4kDead.js -o app/bundle.js",
+    "fmt": "deno fmt",
+    "lint": "deno lint"
+  },
+  "imports": {},
+  "fmt": {
+    "useTabs": false,
+    "lineWidth": 80,
+    "indentWidth": 2,
+    "semiColons": false,
+    "singleQuote": true,
+    "proseWrap": "preserve"
+  },
+  "compilerOptions": {
+    "checkJs": false
+  }
+}

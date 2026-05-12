@@ -1,6 +1,7 @@
 /node_modules
 /.cache
 /dist
+app/bundle.js
 
 npm-debug.log
 yarn.lock
