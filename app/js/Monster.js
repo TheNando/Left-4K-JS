@@ -34,7 +34,7 @@ class Monster {
   }
 
   isActive() {
-    return this.activity != 0
+    return this.activity !== 0
   }
 
   isEarly() {
@@ -46,7 +46,7 @@ class Monster {
   }
 
   isPlayer() {
-    return this.index == 0
+    return this.index === 0
   }
 
   isSomewhatEnraged() {
@@ -103,7 +103,7 @@ class Monster {
     this.wanderDirection = 12
 
     // Mark monster as idle or attacking.
-    this.rage = rushTime > 0 || this.random.nextInt(3) == 0 ? 127 : 0
+    this.rage = rushTime > 0 || this.random.nextInt(3) === 0 ? 127 : 0
 
     // Mark monster active.
     this.activity = 1
@@ -157,20 +157,17 @@ class Monster {
         this.random.nextInt(4)
       col = this.random.nextInt(128) + 120
 
-      // TODO: loop label
-      bloodLoop: for (j = 2; j < pow; j++) {
-        // xd = (int) (xPos + xdd * j / pow);
-        // yd = (int) (yPos + ydd * j / pow);
+      for (j = 2; j < pow; j++) {
         xd = Math.floor(xPos + xdd * j / pow)
         yd = Math.floor(yPos + ydd * j / pow)
 
         // If the blood encounters a wall, stop spraying.
         if (map.isAnyWallSafe(xd, yd)) {
-          break bloodLoop
+          break
         }
 
         // Occasionally splat some blood and darken it.
-        if (this.random.nextInt(2) != 0) {
+        if (this.random.nextInt(2) !== 0) {
           map.setElementSafe(xd, yd, col << 16)
           col = col * 8 / 9
         }
@@ -190,10 +187,10 @@ class Monster {
   }
 
   wanderToward(distanceToPlayer) {
-    if (this.wanderDirection != 12) {
+    if (this.wanderDirection !== 12) {
       distanceToPlayer.x = this.wanderDirection % 5 - 2
       distanceToPlayer.y = Math.floor(this.wanderDirection / 5) - 2
-      if (this.random.nextInt(10) == 0) {
+      if (this.random.nextInt(10) === 0) {
         this.wanderDirection = 12
       }
     }

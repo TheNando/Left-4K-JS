@@ -4,6 +4,7 @@ import Point from './Point.js'
 
 const PIXEL_ZOMBIE_SKIN = 0xa0ff90
 const PIXEL_SKIN = 0xff9993
+const clampColorChannel = (value) => Math.max(0, Math.min(255, value))
 
 class Viewport {
   constructor(width, height, screenWidth, screenHeight, graphics) {
@@ -14,7 +15,7 @@ class Viewport {
 
     this.screenWidth = screenWidth
     this.screenHeight = screenHeight
-    this.sg = graphics
+    this.screenContext = graphics
 
     this.bufferCanvas = document.createElement('canvas')
     this.bufferCanvas.width = width
@@ -28,9 +29,10 @@ class Viewport {
     this.frameBytes = this.frameImageData.data
     this.pixels = new Int32Array(width * height)
     this.lightmap = new Uint8ClampedArray(width * height)
+    this.isFullyLit = false
     this.textQueue = []
 
-    this.ogr = {
+    this.textRenderer = {
       drawString: (text, x, y) => {
         this.textQueue.push({ text: String(text), x, y })
       },
@@ -43,7 +45,7 @@ class Viewport {
     this.sprites = new Int32Array(18 * 4 * 16 * 12 * 12)
     this.generateSprites()
 
-    this.sg.imageSmoothingEnabled = false
+    this.screenContext.imageSmoothingEnabled = false
   }
 
   generateSprites() {
@@ -66,8 +68,8 @@ class Viewport {
         for (let d = 0; d < 16; d++) {
           let dir = d * Math.PI * 2 / 16.0
 
-          if (t == 1) dir += 0.5 * Math.PI * 2 / 16.0
-          if (t == 3) dir -= 0.5 * Math.PI * 2 / 16.0
+          if (t === 1) dir += 0.5 * Math.PI * 2 / 16.0
+          if (t === 3) dir -= 0.5 * Math.PI * 2 / 16.0
 
           const cos = Math.cos(dir)
           const sin = Math.sin(dir)
@@ -79,15 +81,17 @@ class Viewport {
               const xPix = Math.floor(cos * (x - 6) + sin * (y - 6) + 6.5)
               const yPix = Math.floor(cos * (y - 6) - sin * (x - 6) + 6.5)
 
-              if (i == 17) {
+              if (i === 17) {
                 if (xPix > 3 && xPix < 9 && yPix > 3 && yPix < 9) {
                   col = 0xff0000 + (t & 1) * 0xff00
                 }
               } else {
-                if (t == 1 && xPix > 1 && xPix < 4 && yPix > 3 && yPix < 8) {
+                if (t === 1 && xPix > 1 && xPix < 4 && yPix > 3 && yPix < 8) {
                   col = skin
                 }
-                if (t == 3 && xPix > 8 && xPix < 11 && yPix > 3 && yPix < 8) {
+                if (
+                  t === 3 && xPix > 8 && xPix < 11 && yPix > 3 && yPix < 8
+                ) {
                   col = skin
                 }
 
@@ -114,12 +118,21 @@ class Viewport {
     for (let i = 0; i < 512; i++) {
       this.brightness[i] = Math.floor(255.0 * offs / (i + offs))
       if (i < 4) {
-        this.brightness[i] = this.brightness[i] * i / 4
+        this.brightness[i] = Math.floor(this.brightness[i] * i / 4)
       }
     }
   }
 
+  fillLightmap(brightness) {
+    this.lightmap.fill(brightness)
+  }
+
   calculateLightmap(map, tick, playerDir, camera) {
+    if (this.isFullyLit) {
+      this.fillLightmap(255)
+      return
+    }
+
     for (let i = 0; i < this.width * 4; i++) {
       let xt = i % this.width - this.widthHalf
       let yt = (Math.floor(i / this.height) % 2) * (this.height - 1) -
@@ -170,6 +183,10 @@ class Viewport {
     }
   }
 
+  toggleLightingMode() {
+    this.isFullyLit = !this.isFullyLit
+  }
+
   drawNoiseAndHUD(game) {
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
@@ -188,18 +205,18 @@ class Viewport {
         r = r * (255 - game.getHurtTime()) / 255 + game.getHurtTime()
         g = g * (255 - game.getBonusTime()) / 255 + game.getBonusTime()
 
-        this.pixels[index] = (Math.max(0, Math.min(255, r)) << 16) |
-          (Math.max(0, Math.min(255, g)) << 8) |
-          Math.max(0, Math.min(255, b))
+        this.pixels[index] = (clampColorChannel(r) << 16) |
+          (clampColorChannel(g) << 8) |
+          clampColorChannel(b)
       }
 
-      if (y % 2 == 0 && y >= game.getDamage() && y < 220) {
+      if (y % 2 === 0 && y >= game.getDamage() && y < 220) {
         for (let x = 232; x < 238; x++) {
           this.pixels[y * this.width + x] = 0x800000
         }
       }
 
-      if (y % 2 == 0 && y >= game.getAmmo() && y < 220) {
+      if (y % 2 === 0 && y >= game.getAmmo() && y < 220) {
         for (let x = 224; x < 230; x++) {
           this.pixels[y * this.width + x] = 0x808000
         }
@@ -228,7 +245,7 @@ class Viewport {
       }
 
       const index = xm + ym * this.width
-      if (this.random.nextInt(20) == 0 || i == closestHitDist) {
+      if (this.random.nextInt(20) === 0 || i === closestHitDist) {
         this.pixels[index] = 0xffffff
         glow = 200
       }
@@ -318,16 +335,16 @@ class Viewport {
 
   drawStatusText(game, userInput) {
     this.textQueue = []
-    this.ogr.drawString(String(game.getScore()), 4, 232)
+    this.textRenderer.drawString(String(game.getScore()), 4, 232)
 
     if (!game.isStarted()) {
-      this.ogr.drawString('Left 4k Dead', 80, 70)
-      if (userInput.isTriggerPressed() && game.getHurtTime() == 0) {
+      this.textRenderer.drawString('Left 4k Dead', 80, 70)
+      if (userInput.isTriggerPressed() && game.getHurtTime() === 0) {
         game.markGameStarted()
         userInput.setTriggerPressed(false)
       }
     } else if (game.getTick() < 60) {
-      game.drawLevel(this.ogr)
+      game.drawLevel(this.textRenderer)
     }
   }
 
@@ -349,8 +366,8 @@ class Viewport {
 
   drawToScreen() {
     this.flushPixelsToBuffer()
-    this.sg.clearRect(0, 0, this.screenWidth, this.screenHeight)
-    this.sg.drawImage(
+    this.screenContext.clearRect(0, 0, this.screenWidth, this.screenHeight)
+    this.screenContext.drawImage(
       this.bufferCanvas,
       0,
       0,

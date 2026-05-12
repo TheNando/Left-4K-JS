@@ -10,6 +10,18 @@ const ROOM_COUNT = 70
 
 const WALL_WIDTH = 5
 
+const isAlignedWallTile = (map, x, y) => {
+  for (let xx = x - 1; xx <= x + 1; xx++) {
+    for (let yy = y - 1; yy <= y + 1; yy++) {
+      if (!map.isAnyWall(xx, yy)) {
+        return false
+      }
+    }
+  }
+
+  return true
+}
+
 class Map {
   constructor(width, height) {
     this.elements = new Int32Array(width * height)
@@ -44,12 +56,12 @@ class Map {
   }
 
   isWallSafe(x, y) {
-    return this.getElementSafe(x, y) == 0xffffff
+    return this.getElementSafe(x, y) === 0xffffff
   }
 
   isMonsterSafe(x, y) {
     // 0xffffff is the color of character clothes.
-    return this.getElementSafe(x, y) == 0xffffff
+    return this.getElementSafe(x, y) === 0xffffff
   }
 
   isMonsterHead(x, y) {
@@ -101,8 +113,8 @@ class Map {
 
     // Create 70 rooms. Put the player in the 69th, and make the 70th red.
     for (let i = 0; i < ROOM_COUNT; i++) {
-      let isStartRoom = i == ROOM_COUNT - 2
-      let isEndRoom = i == ROOM_COUNT - 1
+      let isStartRoom = i === ROOM_COUNT - 2
+      let isEndRoom = i === ROOM_COUNT - 1
 
       // Create a room that's possibly as big as the level, whose coordinates
       // are clamped to the nearest multiple of 16.
@@ -151,7 +163,7 @@ class Map {
             br = this.random.nextInt(16) + 112
 
             // Floor diagonal
-            if (((x + y) & 3) == 0) {
+            if (((x + y) & 3) === 0) {
               br += 16
             }
 
@@ -181,10 +193,10 @@ class Map {
         ww = 5
         hh = 5
 
-        xGap = xGap / 16 * 16 + 5
-        yGap = yGap / 16 * 16 + 5
+        xGap = Math.floor(xGap / 16) * 16 + 5
+        yGap = Math.floor(yGap / 16) * 16 + 5
 
-        if (this.random.nextInt(2) == 0) {
+        if (this.random.nextInt(2) === 0) {
           xGap = xm + (w - 5) * this.random.nextInt(2)
           hh = 11
         } else {
@@ -207,14 +219,9 @@ class Map {
 
     // Paint the inside of each wall white. This is for wall-collision detection.
     for (let y = 1; y < this.height - 1; y++) {
-      // TODO: loop label
-      inloop: for (let x = 1; x < this.width - 1; x++) {
-        for (let xx = x - 1; xx <= x + 1; xx++) {
-          for (let yy = y - 1; yy <= y + 1; yy++) {
-            if (!this.isAnyWall(xx, yy)) {
-              continue inloop
-            }
-          }
+      for (let x = 1; x < this.width - 1; x++) {
+        if (!isAlignedWallTile(this, x, y)) {
+          continue
         }
         this.setInnerWall(x, y)
       }

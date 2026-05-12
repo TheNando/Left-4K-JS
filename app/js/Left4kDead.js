@@ -42,40 +42,19 @@ const MouseEvent = {
   MOUSE_DRAGGED: 'drag',
 }
 
-const getEventId = (event) => {
-  if (typeof event.getID === 'function') {
-    return event.getID()
-  }
-
-  return event.type
+const encodeMousePosition = (x, y) => {
+  return x + y * VIEWPORT_WIDTH
 }
 
-const getEventKeyCode = (event) => {
-  if (typeof event.getKeyCode === 'function') {
-    return event.getKeyCode()
+const decodeMousePosition = (mouseEvent) => {
+  return {
+    x: mouseEvent % VIEWPORT_WIDTH,
+    y: Math.floor(mouseEvent / VIEWPORT_WIDTH),
   }
-
-  return event.code
 }
 
-const getEventX = (event) => {
-  if (typeof event.getX === 'function') {
-    return event.getX()
-  }
-
-  return event.clientX ?? 0
-}
-
-const getEventY = (event) => {
-  if (typeof event.getY === 'function') {
-    return event.getY()
-  }
-
-  return event.clientY ?? 0
-}
-
-const getGraphics = () => {
-  if (canvas == null) {
+const ensureCanvasContext = () => {
+  if (canvas === null) {
     canvas = document.createElement('canvas')
     canvas.width = SCREEN_WIDTH
     canvas.height = SCREEN_HEIGHT
@@ -95,13 +74,13 @@ const getGraphics = () => {
 }
 
 const setMouseEvent = (event) => {
-  if (canvas == null) {
+  if (canvas === null) {
     return
   }
 
   const rect = canvas.getBoundingClientRect()
-  const relativeX = getEventX(event) - rect.left
-  const relativeY = getEventY(event) - rect.top
+  const relativeX = event.clientX - rect.left
+  const relativeY = event.clientY - rect.top
   const scaleX = VIEWPORT_WIDTH / rect.width
   const scaleY = VIEWPORT_HEIGHT / rect.height
   const x = Math.max(
@@ -113,7 +92,7 @@ const setMouseEvent = (event) => {
     Math.min(VIEWPORT_HEIGHT - 1, Math.floor(relativeY * scaleY)),
   )
 
-  userInput.mouseEvent = x + y * VIEWPORT_HEIGHT
+  userInput.mouseEvent = encodeMousePosition(x, y)
 }
 
 const registerInputHandlers = () => {
@@ -125,8 +104,10 @@ const registerInputHandlers = () => {
   }
 
   inputHandlersRegistered = true
-  userInput.mouseEvent = VIEWPORT_WIDTH_HALF +
-    VIEWPORT_HEIGHT_HALF * VIEWPORT_HEIGHT
+  userInput.mouseEvent = encodeMousePosition(
+    VIEWPORT_WIDTH_HALF,
+    VIEWPORT_HEIGHT_HALF,
+  )
 
   globalThis.addEventListener('keydown', processEvent)
   globalThis.addEventListener('keyup', processEvent)
@@ -153,7 +134,7 @@ const resetLevelState = () => {
     VIEWPORT_HEIGHT,
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
-    getGraphics(),
+    ensureCanvasContext(),
   )
 
   // Place the player (monsterData[0-15]) in the center of the start room.
@@ -171,8 +152,6 @@ const resetClosestHitDistance = (cos, sin, camera) => {
   let xm, ym
 
   for (let i = 0; i < VIEWPORT_WIDTH + 10; i++) {
-    // xm = camera.x + (int) (cos * i / 2);
-    // ym = camera.y - (int) (sin * i / 2);
     xm = camera.x + Math.floor((cos * i) / 2)
     ym = camera.y - Math.floor((sin * i) / 2)
 
@@ -192,7 +171,7 @@ const updateClosestHit = (index, distance) => {
 }
 
 const start = () => {
-  getGraphics()
+  ensureCanvasContext()
   registerInputHandlers()
   restartGame()
   requestAnimationFrame(update)
@@ -211,9 +190,10 @@ const update = () => {
     game.advanceRushTime()
 
     mouse = userInput.mouseEvent
+    const aimPoint = decodeMousePosition(mouse)
     playerDir = Math.atan2(
-      mouse / VIEWPORT_WIDTH - VIEWPORT_WIDTH_HALF,
-      (mouse % VIEWPORT_HEIGHT) - VIEWPORT_HEIGHT_HALF,
+      aimPoint.y - VIEWPORT_HEIGHT_HALF,
+      aimPoint.x - VIEWPORT_WIDTH_HALF,
     )
 
     shootDir = playerDir + ((randomInt(100) - randomInt(100)) / 100.0) * 0.2
@@ -344,7 +324,7 @@ const processMonster = (
       !map.isMonsterHead(xPos, yPos) &&
       (monster.isEarly() ||
         game.getRushTime() > 0 ||
-        (monster.isSpecial() && tick == 1))
+        (monster.isSpecial() && tick === 1))
     ) {
       monster.place(xPos, yPos, game.getRushTime(), map.getElement(xPos, yPos))
       // Mark the map as having a monster here.
@@ -394,13 +374,12 @@ const processMonster = (
       game.inflictNibbleDamage()
     }
 
-    if (monster.canSeePlayer(rx, ry) && randomInt(10) == 0) {
+    if (monster.canSeePlayer(rx, ry) && randomInt(10) === 0) {
       monster.agitate()
     }
 
     // Mark which monster so far is closest to the player.
     if (rx > 0 && ry > -8 && ry < 8) {
-      // updateClosestHit(monster.getIndex(), (int) rx);
       updateClosestHit(monster.getIndex(), Math.floor(rx))
     }
 
@@ -447,7 +426,7 @@ const killMonster = (monster) => {
     game.resetBonusTime()
 
     // 50-50 chance of resetting damage or giving ammo.
-    if ((monster.getIndex() & 1) == 0) {
+    if ((monster.getIndex() & 1) === 0) {
       game.resetDamage()
     } else {
       game.resetClips()
@@ -494,9 +473,7 @@ const doOneMovementIteration = (
     // Mark that the monster moved so we can update pixels later.
     moved = true
 
-    // Pick the right sprite frame depending on direction.
     dir = Math.atan2(distanceToPlayer.y, distanceToPlayer.x)
-    // monster.setDirection((((int) (dir / (Math.PI * 2) * 16 + 4.5 + 16)) & 15));
     monster.setDirection(
       Math.floor((dir / (Math.PI * 2)) * 16 + 4.5 + 16) & 15,
     )
@@ -546,7 +523,7 @@ const doOneMovementIteration = (
 }
 
 const didMove = (movement) => {
-  return movement.x != 0 || movement.y != 0
+  return movement.x !== 0 || movement.y !== 0
 }
 
 /**
@@ -554,12 +531,15 @@ const didMove = (movement) => {
  */
 const processEvent = (e) => {
   let down = false
-  switch (getEventId(e)) {
+  switch (e.type) {
     case KeyEvent.KEY_PRESSED:
+      if (e.code === 'KeyL' && !e.repeat && viewport !== null) {
+        viewport.toggleLightingMode()
+      }
       down = true
       /* falls through */
     case KeyEvent.KEY_RELEASED:
-      userInput.setIsPressed(getEventKeyCode(e), down)
+      userInput.setIsPressed(e.code, down)
       break
     case MouseEvent.MOUSE_PRESSED:
       down = true
@@ -574,7 +554,4 @@ const processEvent = (e) => {
   }
 }
 
-// left4kDead.setSize(SCREEN_WIDTH, SCREEN_HEIGHT)
-// left4kDead.setVisible(true)
-// left4kDead.setLayout(new FlowLayout())
 start()
