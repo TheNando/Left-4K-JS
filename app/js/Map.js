@@ -120,8 +120,8 @@ class Map {
       ym *= 16
 
       if (isStartRoom) {
-        startPoint.x = xm + w / 2
-        startPoint.y = ym + h / 2
+        startPoint.x = Math.floor(xm + w / 2)
+        startPoint.y = Math.floor(ym + h / 2)
       }
 
       if (isEndRoom) {

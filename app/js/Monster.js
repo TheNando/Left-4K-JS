@@ -4,13 +4,13 @@ import Point from './Point.js'
 
 class Monster {
   constructor(index) {
-    this.activity = null
-    this.damage = null
-    this.direction = null
-    this.frame = null
-    this.rage = null
-    this.savedMapPixel = null
-    this.wanderDirection = null
+    this.activity = 0
+    this.damage = 0
+    this.direction = 0
+    this.frame = 0
+    this.rage = 0
+    this.savedMapPixel = 0
+    this.wanderDirection = 12
 
     this.index = index
     this.position = new Point(0, 0)
@@ -42,7 +42,7 @@ class Monster {
   }
 
   isMouthTouchingPlayer(rx, ry) {
-    return rx > -6 && rx < 6 && ry > -6 && ry < 6 && !isPlayer()
+    return rx > -6 && rx < 6 && ry > -6 && ry < 6 && !this.isPlayer()
   }
 
   isPlayer() {
@@ -98,6 +98,9 @@ class Monster {
 
     // Remember this map pixel.
     this.savedMapPixel = pixelToSave
+    this.damage = 0
+    this.frame = 0
+    this.wanderDirection = 12
 
     // Mark monster as idle or attacking.
     this.rage = rushTime > 0 || this.random.nextInt(3) == 0 ? 127 : 0
@@ -178,17 +181,42 @@ class Monster {
   setAsPlayer(startPoint) {
     this.position = startPoint
     this.savedMapPixel = 0x808080
+    this.damage = 0
+    this.direction = 0
+    this.frame = 0
+    this.rage = 0
+    this.wanderDirection = 12
     this.markActive()
   }
 
   wanderToward(distanceToPlayer) {
     if (this.wanderDirection != 12) {
       distanceToPlayer.x = this.wanderDirection % 5 - 2
-      distanceToPlayer.y = this.wanderDirection / 5 - 2
+      distanceToPlayer.y = Math.floor(this.wanderDirection / 5) - 2
       if (this.random.nextInt(10) == 0) {
         this.wanderDirection = 12
       }
     }
+  }
+
+  getDirection() {
+    return this.direction
+  }
+
+  getFrame() {
+    return this.frame
+  }
+
+  getIndex() {
+    return this.index
+  }
+
+  getSavedMapPixel() {
+    return this.savedMapPixel
+  }
+
+  setDirection(direction) {
+    this.direction = direction
   }
 }
 

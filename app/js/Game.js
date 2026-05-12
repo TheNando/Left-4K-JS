@@ -2,20 +2,18 @@ import { SeededRandom } from './Utils.js'
 
 class Game {
   constructor() {
-    // Fields that are reset during attract.
-    this.bonusTime = null
-    this.hurtTime = null // Makes the screen red when player is getting bitten
-    this.score = null
+    this.bonusTime = 0
+    this.hurtTime = 0 // Makes the screen red when player is getting bitten
+    this.score = 0
 
-    // Fields that are reset when entering attract.
-    this.ammo = null
-    this.clips = null
-    this.damage = null
-    this.isStarted = false
-    this.level = null
-    this.rushTime = null
-    this.shootDelay = null
-    this.tick = null
+    this.ammo = 20
+    this.clips = 20
+    this.damage = 20
+    this.level = 0
+    this.rushTime = 150
+    this.shootDelay = 0
+    this.started = false
+    this.tick = 0
     this.random = new SeededRandom()
   }
 
@@ -70,12 +68,12 @@ class Game {
   }
 
   isStarted() {
-    return this.isStarted
+    return this.started
   }
 
   markGameStarted() {
     this.score = 0
-    this.isStarted = true
+    this.started = true
     console.log('Starting new game...')
   }
 
@@ -103,13 +101,17 @@ class Game {
   }
 
   restart() {
-    this.isStarted = false
+    this.bonusTime = 0
+    this.hurtTime = 0
+    this.score = 0
+    this.started = false
     this.level = 0
     this.shootDelay = 0
     this.rushTime = 150
     this.damage = 20
     this.ammo = 20
     this.clips = 20
+    this.tick = 0
     console.log('Entering attract...')
   }
 
@@ -129,6 +131,42 @@ class Game {
     this.level += 1
     this.tick = 0
     console.log(`Advancing to level ${this.level}...`)
+  }
+
+  getAmmo() {
+    return this.ammo
+  }
+
+  getBonusTime() {
+    return this.bonusTime
+  }
+
+  getClips() {
+    return this.clips
+  }
+
+  getDamage() {
+    return this.damage
+  }
+
+  getHurtTime() {
+    return this.hurtTime
+  }
+
+  getLevel() {
+    return this.level
+  }
+
+  getRushTime() {
+    return this.rushTime
+  }
+
+  getScore() {
+    return this.score
+  }
+
+  getTick() {
+    return this.tick
   }
 }
 
