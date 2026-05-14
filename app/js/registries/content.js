@@ -74,6 +74,7 @@ export const createRegistries = () => ({
         damageState: { pending: 0 },
         facing: 0,
         healthOrProgress: { activity: 0 },
+        movementTiming: { stepEveryTicks: 2 },
         renderable: {
           animationFrameDivisor: 4,
           paletteIndex: 1,
@@ -109,6 +110,7 @@ export const createRegistries = () => ({
         damageState: { pending: 0 },
         facing: 0,
         healthOrProgress: { activity: 0 },
+        movementTiming: { stepEveryTicks: 2 },
         renderable: {
           animationFrameDivisor: 1,
           paletteIndex: 17,

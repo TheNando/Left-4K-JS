@@ -9,6 +9,7 @@ export const COMPONENT_NAMES = [
   'facing',
   'healthOrProgress',
   'lifetime',
+  'movementTiming',
   'playerControlled',
   'position',
   'randomState',

@@ -27,6 +27,13 @@ const getPlayerEntity = (world) => world.resources.spawn.playerEntity
 const getPlayerPosition = (world) =>
   getComponent(world, 'position', getPlayerEntity(world))
 
+const canMoveThisTick = (world, entity) => {
+  const movementTiming = getComponent(world, 'movementTiming', entity)
+
+  return !movementTiming ||
+    world.resources.session.tick % movementTiming.stepEveryTicks === 0
+}
+
 const buildActorView = (world, entity) => ({
   facing: getComponent(world, 'facing', entity) ?? 0,
   isPlayer: !!getComponent(world, 'playerControlled', entity),
@@ -435,17 +442,19 @@ const processMonstersSystem = (world, viewport) => {
         updateClosestHit(world, entity, Math.floor(rx))
       }
 
-      for (let i = 0; i < 2; i++) {
-        const result = doOneMovementIteration(
-          world,
-          entity,
-          moved,
-          i,
-          distanceToPlayer,
-        )
-        moved = result.moved
-        if (result.shouldSkip) {
-          break
+      if (canMoveThisTick(world, entity)) {
+        for (let i = 0; i < 2; i++) {
+          const result = doOneMovementIteration(
+            world,
+            entity,
+            moved,
+            i,
+            distanceToPlayer,
+          )
+          moved = result.moved
+          if (result.shouldSkip) {
+            break
+          }
         }
       }
 
