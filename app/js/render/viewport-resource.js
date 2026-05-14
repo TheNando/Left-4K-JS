@@ -5,6 +5,7 @@ import {
   VIEWPORT_HEIGHT,
   VIEWPORT_WIDTH,
 } from '../runtime/constants.js'
+import { initializePostProcess, resizePostProcess } from './viewport-webgl.js'
 
 const PIXEL_ZOMBIE_SKIN = 0xa0ff90
 const PIXEL_SKIN = 0xff9993
@@ -48,6 +49,25 @@ const configureBufferContext = (viewport) => {
     viewport.height,
   )
   viewport.frameBytes = viewport.frameImageData.data
+  viewport.lightBytes = new Uint8Array(viewport.width * viewport.height)
+}
+
+const configureOverlayBufferContext = (viewport) => {
+  viewport.overlayBufferCanvas.width = viewport.width
+  viewport.overlayBufferCanvas.height = viewport.height
+  viewport.overlayBufferContext = viewport.overlayBufferCanvas.getContext('2d')
+  viewport.overlayBufferContext.imageSmoothingEnabled = false
+  viewport.overlayBufferContext.clearRect(0, 0, viewport.width, viewport.height)
+  viewport.overlayBufferContext.font = 'bold 14px sans-serif'
+  viewport.overlayBufferContext.fillStyle = '#ffffff'
+  viewport.overlayBufferContext.textBaseline = 'top'
+}
+
+const configureOverlayContext = (viewport) => {
+  viewport.overlayCanvas.width = viewport.screenWidth
+  viewport.overlayCanvas.height = viewport.screenHeight
+  viewport.overlayContext = viewport.overlayCanvas.getContext('2d')
+  viewport.overlayContext.imageSmoothingEnabled = false
 }
 
 const resizeViewport = (viewport) => {
@@ -70,6 +90,10 @@ const resizeViewport = (viewport) => {
     viewport.canvas.height = viewport.screenHeight
   }
 
+  if (viewport.overlayCanvas) {
+    configureOverlayContext(viewport)
+  }
+
   if (viewport.screenContext) {
     viewport.screenContext = viewport.canvas.getContext('2d', { alpha: false })
     viewport.screenContext.imageSmoothingEnabled = false
@@ -78,6 +102,12 @@ const resizeViewport = (viewport) => {
   if (viewport.bufferCanvas) {
     configureBufferContext(viewport)
   }
+
+  if (viewport.overlayBufferCanvas) {
+    configureOverlayBufferContext(viewport)
+  }
+
+  resizePostProcess(viewport)
 }
 
 const mountViewport = (viewport) => {
@@ -96,17 +126,36 @@ const mountViewport = (viewport) => {
   viewport.canvas.style.position = 'fixed'
   viewport.canvas.style.top = '0'
   viewport.canvas.style.width = '100vw'
+  viewport.canvas.style.zIndex = '0'
+
+  viewport.overlayCanvas = document.createElement('canvas')
+  viewport.overlayCanvas.width = viewport.screenWidth
+  viewport.overlayCanvas.height = viewport.screenHeight
+  viewport.overlayCanvas.style.display = 'block'
+  viewport.overlayCanvas.style.height = '100vh'
+  viewport.overlayCanvas.style.imageRendering = 'pixelated'
+  viewport.overlayCanvas.style.left = '0'
+  viewport.overlayCanvas.style.pointerEvents = 'none'
+  viewport.overlayCanvas.style.position = 'fixed'
+  viewport.overlayCanvas.style.top = '0'
+  viewport.overlayCanvas.style.width = '100vw'
+  viewport.overlayCanvas.style.zIndex = '1'
 
   document.body.style.margin = '0'
   document.body.style.backgroundColor = '#111'
   document.body.style.overflow = 'hidden'
   document.body.appendChild(viewport.canvas)
-
-  viewport.screenContext = viewport.canvas.getContext('2d', { alpha: false })
-  viewport.screenContext.imageSmoothingEnabled = false
+  document.body.appendChild(viewport.overlayCanvas)
 
   viewport.bufferCanvas = document.createElement('canvas')
+  viewport.overlayBufferCanvas = document.createElement('canvas')
   configureBufferContext(viewport)
+  configureOverlayBufferContext(viewport)
+  configureOverlayContext(viewport)
+  if (!initializePostProcess(viewport)) {
+    viewport.screenContext = viewport.canvas.getContext('2d', { alpha: false })
+    viewport.screenContext.imageSmoothingEnabled = false
+  }
   viewport.handleResize = () => {
     resizeViewport(viewport)
   }
@@ -207,13 +256,21 @@ export const createViewportResource = ({
     canvas: null,
     frameBytes: null,
     frameImageData: null,
+    frameIndex: 0,
+    gl: null,
     height,
     heightHalf: height / 2,
     isFullyLit: false,
     lightmap: new Uint8ClampedArray(width * height),
+    lightBytes: new Uint8Array(width * height),
     handleResize: null,
     mounted: false,
+    overlayBufferCanvas: null,
+    overlayBufferContext: null,
+    overlayCanvas: null,
+    overlayContext: null,
     pixels: new Int32Array(width * height),
+    postProcess: null,
     randomState: createSeededRandom(4),
     screenContext: null,
     screenHeight,
