@@ -1,5 +1,5 @@
 import { getComponent } from '../ecs/world.js'
-import { createWorld, resetWorld } from '../runtime/index.js'
+import { createWorld, registerInput, resetWorld } from '../runtime/index.js'
 import { TOTAL_MONSTERS } from '../runtime/constants.js'
 
 const assert = (condition, message = 'Assertion failed') => {
@@ -32,4 +32,27 @@ Deno.test('resetWorld creates the ECS population and applies the default loadout
   assert(
     getComponent(world, 'tags', specialMonster).has('specialRewardOnTouch'),
   )
+})
+
+Deno.test('blur clears held movement and trigger input to prevent stuck actions', () => {
+  const world = createWorld()
+  const listeners = new Map()
+  const originalAddEventListener = globalThis.addEventListener
+
+  globalThis.addEventListener = (type, listener) => {
+    listeners.set(type, listener)
+  }
+
+  try {
+    registerInput(world)
+
+    listeners.get('keydown')({ code: 'KeyD' })
+    listeners.get('mousedown')({ clientX: 0, clientY: 0 })
+    listeners.get('blur')()
+
+    assertEquals(world.resources.input.keys.KeyD, undefined)
+    assertEquals(world.resources.input.triggerDown, false)
+  } finally {
+    globalThis.addEventListener = originalAddEventListener
+  }
 })

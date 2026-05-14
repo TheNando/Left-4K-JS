@@ -1,6 +1,6 @@
 import { createWorld as createEcsWorld } from '../ecs/world.js'
 import { getPointerPosition } from '../render/viewport.js'
-import { resetInputFrameState } from '../resources/index.js'
+import { clearHeldInputState, resetInputFrameState } from '../resources/index.js'
 import { runFramePipeline } from '../systems/frame.js'
 import { resetGame } from './level.js'
 
@@ -12,6 +12,9 @@ export const resetWorld = (world) => {
 
 export const registerInput = (world) => {
   const input = world.resources.input
+  const clearHeldInput = () => {
+    clearHeldInputState(input)
+  }
 
   if (input.registered || typeof globalThis.addEventListener !== 'function') {
     return
@@ -54,6 +57,8 @@ export const registerInput = (world) => {
   globalThis.addEventListener('mousemove', (event) => {
     input.pointer = getPointerPosition(world.resources.viewport, event)
   })
+
+  globalThis.addEventListener('blur', clearHeldInput)
 }
 
 export const runFrame = (world) => {

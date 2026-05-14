@@ -63,6 +63,11 @@ export const resetInputFrameState = (input) => {
   input.triggerReleasedFrame = false
 }
 
+export const clearHeldInputState = (input) => {
+  input.keys = {}
+  input.triggerDown = false
+}
+
 export const resetInputResource = (input) => {
   Object.assign(input, createInputResource())
 }

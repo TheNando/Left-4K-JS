@@ -27,6 +27,11 @@ const getPlayerEntity = (world) => world.resources.spawn.playerEntity
 const getPlayerPosition = (world) =>
   getComponent(world, 'position', getPlayerEntity(world))
 
+const isAmmoEmpty = (session, ammoCarrier) => session.ammo >= ammoCarrier.ammoEmpty
+
+const isTriggerReadyForShot = (input, session, ammoCarrier) =>
+  isAmmoEmpty(session, ammoCarrier) ? input.triggerPressedFrame : input.triggerDown
+
 const canMoveThisTick = (world, entity) => {
   const movementTiming = getComponent(world, 'movementTiming', entity)
 
@@ -474,11 +479,14 @@ const combatSystem = (world, viewport) => {
   const session = world.resources.session
   const input = world.resources.input
   const player = getPlayerEntity(world)
+  const ammoCarrier = getComponent(world, 'ammoCarrier', player)
   const weapon = getComponent(world, 'weapon', player)
 
   session.shootDelay -= 1
 
-  if (!(session.shootDelay < 0 && input.triggerDown)) {
+  if (
+    !(session.shootDelay < 0 && isTriggerReadyForShot(input, session, ammoCarrier))
+  ) {
     return
   }
 

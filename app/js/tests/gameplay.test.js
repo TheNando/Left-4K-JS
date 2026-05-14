@@ -87,6 +87,39 @@ Deno.test('combat marks the targeted monster as damaged and consumes ammo', () =
   assertEquals(getComponent(world, 'aggro', target).rage, 127)
 })
 
+Deno.test('holding the trigger while out of ammo only fires once per click until reload', () => {
+  const world = createWorld()
+  resetWorld(world)
+  world.resources.session.started = true
+  world.resources.scene.mode = 'playing'
+  world.resources.input.pointer = { x: 239, y: 120 }
+
+  world.resources.session.ammo = 220
+  world.resources.input.triggerDown = true
+  world.resources.input.triggerPressedFrame = true
+
+  runFrame(world)
+  assertEquals(world.resources.session.shootDelay, 2)
+
+  runFrame(world)
+  runFrame(world)
+  runFrame(world)
+  assertEquals(world.resources.session.shootDelay, -1)
+
+  world.resources.input.keys.KeyR = true
+  runFrame(world)
+  world.resources.input.keys.KeyR = false
+
+  assertEquals(world.resources.session.ammo, 20)
+  assertEquals(world.resources.session.shootDelay, 30)
+
+  for (let i = 0; i < 31; i++) {
+    runFrame(world)
+  }
+
+  assertEquals(world.resources.session.ammo, 24)
+})
+
 Deno.test('scene transitions and expansion tags work through systems, not hardcoded monster ids', () => {
   const world = createWorld()
   resetWorld(world)
