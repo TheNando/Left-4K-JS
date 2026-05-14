@@ -1,9 +1,15 @@
 import { clamp, nextRandomInt } from '../Utils.js'
-import {
-  VIEWPORT_HEIGHT,
-  VIEWPORT_WIDTH,
-  VIEWPORT_WIDTH_HALF,
-} from '../runtime/constants.js'
+
+const HUD_HEIGHT = 220
+const HUD_MARGIN_BOTTOM = 20
+
+const getHudBounds = (viewport) => {
+  const bottom = Math.min(viewport.height, viewport.height - HUD_MARGIN_BOTTOM)
+  return {
+    bottom,
+    top: Math.max(0, bottom - HUD_HEIGHT),
+  }
+}
 
 const queueText = (viewport, text, x, y) => {
   viewport.textQueue.push({ text: String(text), x, y })
@@ -11,16 +17,31 @@ const queueText = (viewport, text, x, y) => {
 
 const drawStatusText = (viewport, session) => {
   viewport.textQueue = []
-  queueText(viewport, String(session.score), 4, 232)
+  queueText(viewport, String(session.score), 4, viewport.height - 14)
 
   if (!session.started) {
-    queueText(viewport, 'Left 4k Dead', 80, 70)
+    queueText(
+      viewport,
+      'Left 4k Dead',
+      Math.max(4, Math.floor(viewport.widthHalf - 40)),
+      Math.max(4, Math.floor(viewport.heightHalf - 50)),
+    )
   } else if (session.tick < 60) {
-    queueText(viewport, `Level ${session.level}`, 90, 70)
+    queueText(
+      viewport,
+      `Level ${session.level}`,
+      Math.max(4, Math.floor(viewport.widthHalf - 30)),
+      Math.max(4, Math.floor(viewport.heightHalf - 50)),
+    )
   }
 }
 
 const drawNoiseAndHud = (viewport, session) => {
+  const hudBounds = getHudBounds(viewport)
+  const damageBarX = viewport.width - 8
+  const ammoBarX = viewport.width - 16
+  const clipsX = viewport.width - 19
+
   for (let y = 0; y < viewport.height; y++) {
     for (let x = 0; x < viewport.width; x++) {
       let noise = nextRandomInt(viewport.randomState, 16) *
@@ -44,20 +65,22 @@ const drawNoiseAndHud = (viewport, session) => {
         clamp(b, 0, 255)
     }
 
-    if (y % 2 === 0 && y >= session.damage && y < 220) {
-      for (let x = 232; x < 238; x++) {
+    const hudY = y - hudBounds.top
+
+    if (y % 2 === 0 && hudY >= session.damage && hudY < HUD_HEIGHT) {
+      for (let x = damageBarX; x < damageBarX + 6; x++) {
         viewport.pixels[y * viewport.width + x] = 0x800000
       }
     }
 
-    if (y % 2 === 0 && y >= session.ammo && y < 220) {
-      for (let x = 224; x < 230; x++) {
+    if (y % 2 === 0 && hudY >= session.ammo && hudY < HUD_HEIGHT) {
+      for (let x = ammoBarX; x < ammoBarX + 6; x++) {
         viewport.pixels[y * viewport.width + x] = 0x808000
       }
     }
 
-    if (y % 10 < 9 && y >= session.clips && y < 220) {
-      viewport.pixels[y * viewport.width + 221] = 0xffff00
+    if (y % 10 < 9 && hudY >= session.clips && hudY < HUD_HEIGHT) {
+      viewport.pixels[y * viewport.width + clipsX] = 0xffff00
     }
   }
 }
@@ -113,17 +136,17 @@ export const completeFrame = (viewport, session) => {
 
 export const getPointerPosition = (viewport, event) => {
   if (!viewport.canvas) {
-    return { x: VIEWPORT_WIDTH_HALF, y: VIEWPORT_HEIGHT / 2 }
+    return { x: viewport.widthHalf, y: viewport.heightHalf }
   }
 
   const rect = viewport.canvas.getBoundingClientRect()
   const relativeX = event.clientX - rect.left
   const relativeY = event.clientY - rect.top
-  const scaleX = VIEWPORT_WIDTH / rect.width
-  const scaleY = VIEWPORT_HEIGHT / rect.height
+  const scaleX = viewport.width / rect.width
+  const scaleY = viewport.height / rect.height
 
   return {
-    x: clamp(Math.floor(relativeX * scaleX), 0, VIEWPORT_WIDTH - 1),
-    y: clamp(Math.floor(relativeY * scaleY), 0, VIEWPORT_HEIGHT - 1),
+    x: clamp(Math.floor(relativeX * scaleX), 0, viewport.width - 1),
+    y: clamp(Math.floor(relativeY * scaleY), 0, viewport.height - 1),
   }
 }

@@ -45,10 +45,13 @@ export const resetSceneResource = (scene) => {
   Object.assign(scene, createSceneResource())
 }
 
-export const createInputResource = () => ({
+export const createInputResource = (viewport) => ({
   keys: {},
   lightToggleRequested: false,
-  pointer: { x: VIEWPORT_WIDTH_HALF, y: VIEWPORT_HEIGHT_HALF },
+  pointer: {
+    x: viewport?.widthHalf ?? VIEWPORT_WIDTH_HALF,
+    y: viewport?.heightHalf ?? VIEWPORT_HEIGHT_HALF,
+  },
   registered: false,
   reloadPressedFrame: false,
   triggerDown: false,
@@ -68,8 +71,8 @@ export const clearHeldInputState = (input) => {
   input.triggerDown = false
 }
 
-export const resetInputResource = (input) => {
-  Object.assign(input, createInputResource())
+export const resetInputResource = (input, viewport) => {
+  Object.assign(input, createInputResource(viewport))
 }
 
 export const createRngResource = (seed = 1) => ({
@@ -117,21 +120,25 @@ export const resetHudResource = (hud) => {
   hud.messages = []
 }
 
-export const createResourceBag = (registries) => ({
-  camera: createCameraResource(),
-  combat: createCombatResource(),
-  hud: createHudResource(),
-  input: createInputResource(),
-  map: createMapResource(MAP_WIDTH, MAP_HEIGHT),
-  registries,
-  rng: createRngResource(),
-  scene: createSceneResource(),
-  session: createSessionResource(),
-  spawn: createSpawnResource(),
-  viewport: createViewportResource({
+export const createResourceBag = (registries) => {
+  const viewport = createViewportResource({
     height: VIEWPORT_HEIGHT,
     screenHeight: SCREEN_HEIGHT,
     screenWidth: SCREEN_WIDTH,
     width: VIEWPORT_WIDTH,
-  }),
-})
+  })
+
+  return {
+    camera: createCameraResource(),
+    combat: createCombatResource(),
+    hud: createHudResource(),
+    input: createInputResource(viewport),
+    map: createMapResource(MAP_WIDTH, MAP_HEIGHT),
+    registries,
+    rng: createRngResource(),
+    scene: createSceneResource(),
+    session: createSessionResource(),
+    spawn: createSpawnResource(),
+    viewport,
+  }
+}

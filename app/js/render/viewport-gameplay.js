@@ -1,8 +1,51 @@
 import * as mapApi from '../map/index.js'
 import { nextRandomInt } from '../Utils.js'
 
+const AMBIENT_LIGHT_DISTANCE = 48
+const AMBIENT_LIGHT_INTENSITY = 96
+
 const fillLightmap = (viewport, brightness) => {
   viewport.lightmap.fill(brightness)
+}
+
+const getEdgePoint = (viewport, index) => {
+  if (index < viewport.width) {
+    return {
+      xt: index - viewport.widthHalf,
+      yt: -viewport.heightHalf,
+    }
+  }
+
+  index -= viewport.width
+
+  if (index < viewport.width) {
+    return {
+      xt: index - viewport.widthHalf,
+      yt: viewport.height - 1 - viewport.heightHalf,
+    }
+  }
+
+  index -= viewport.width
+
+  if (index < viewport.height) {
+    return {
+      xt: -viewport.widthHalf,
+      yt: index - viewport.heightHalf,
+    }
+  }
+
+  index -= viewport.height
+
+  return {
+    xt: viewport.width - 1 - viewport.widthHalf,
+    yt: index - viewport.heightHalf,
+  }
+}
+
+const getAmbientBrightness = (distance, maxDistance, tick) => {
+  const fadeIn = tick < 60 ? tick / 60 : 1
+  const falloff = Math.max(0, 1 - distance / maxDistance)
+  return Math.floor(AMBIENT_LIGHT_INTENSITY * falloff * falloff * fadeIn)
 }
 
 export const calculateLightmap = (
@@ -19,27 +62,25 @@ export const calculateLightmap = (
 
   viewport.lightmap.fill(0)
 
-  for (let i = 0; i < viewport.width * 4; i++) {
-    let xt = i % viewport.width - viewport.widthHalf
-    let yt = (Math.floor(i / viewport.height) % 2) * (viewport.height - 1) -
-      viewport.heightHalf
+  const edgeCount = viewport.width * 2 + viewport.height * 2
+  const maxLightDistance = Math.max(viewport.widthHalf, viewport.heightHalf)
 
-    if (i >= viewport.width * 2) {
-      const tmp = xt
-      xt = yt
-      yt = tmp
-    }
+  for (let i = 0; i < edgeCount; i++) {
+    const { xt, yt } = getEdgePoint(viewport, i)
+    const rayDirection = Math.atan2(yt, xt)
 
-    let dd = Math.atan2(yt, xt) - playerDir
+    let dd = rayDirection - playerDir
     if (dd < -Math.PI) dd += Math.PI * 2
     if (dd >= Math.PI) dd -= Math.PI * 2
 
     let brr = Math.floor((1 - dd * dd) * 255)
-    let dist = viewport.widthHalf
+    let dist = maxLightDistance
+    let isAmbientRay = false
 
     if (brr < 0) {
       brr = 0
-      dist = 32
+      dist = Math.min(AMBIENT_LIGHT_DISTANCE, maxLightDistance)
+      isAmbientRay = true
     }
 
     if (tick < 60) {
@@ -47,8 +88,12 @@ export const calculateLightmap = (
     }
 
     for (let j = 0; j < dist; j++) {
-      const xx = Math.floor(xt * j / viewport.widthHalf + viewport.widthHalf)
-      const yy = Math.floor(yt * j / viewport.heightHalf + viewport.heightHalf)
+      const xx = isAmbientRay
+        ? Math.floor(Math.cos(rayDirection) * j + viewport.widthHalf)
+        : Math.floor(xt * j / viewport.widthHalf + viewport.widthHalf)
+      const yy = isAmbientRay
+        ? Math.floor(Math.sin(rayDirection) * j + viewport.heightHalf)
+        : Math.floor(yt * j / viewport.heightHalf + viewport.heightHalf)
       const xm = xx + camera.x - viewport.widthHalf
       const ym = yy + camera.y - viewport.heightHalf
 
@@ -62,6 +107,10 @@ export const calculateLightmap = (
       if (ddd < 16) {
         const halo = 128 * (16 - ddd) / 16
         br = br + halo * (255 - br) / 255
+      }
+
+      if (isAmbientRay) {
+        br = Math.max(br, getAmbientBrightness(j, dist, tick))
       }
 
       viewport.lightmap[xx + yy * viewport.width] = br

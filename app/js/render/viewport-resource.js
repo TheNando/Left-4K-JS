@@ -8,6 +8,77 @@ import {
 
 const PIXEL_ZOMBIE_SKIN = 0xa0ff90
 const PIXEL_SKIN = 0xff9993
+const FULLSCREEN_ZOOM = 1.2
+const BASE_SCREEN_SCALE = SCREEN_WIDTH / VIEWPORT_WIDTH
+const FULLSCREEN_SCALE = BASE_SCREEN_SCALE * FULLSCREEN_ZOOM
+
+const snapToEven = (value, minimum) =>
+  Math.max(minimum, Math.floor(value / 2) * 2)
+
+const getViewportDimensions = (fallbackScreenWidth, fallbackScreenHeight) => {
+  const screenWidth = Math.max(
+    1,
+    Math.floor(globalThis.innerWidth ?? fallbackScreenWidth),
+  )
+  const screenHeight = Math.max(
+    1,
+    Math.floor(globalThis.innerHeight ?? fallbackScreenHeight),
+  )
+
+  return {
+    height: snapToEven(screenHeight / FULLSCREEN_SCALE, VIEWPORT_HEIGHT),
+    screenHeight,
+    screenWidth,
+    width: snapToEven(screenWidth / FULLSCREEN_SCALE, VIEWPORT_WIDTH),
+  }
+}
+
+const configureBufferContext = (viewport) => {
+  viewport.bufferCanvas.width = viewport.width
+  viewport.bufferCanvas.height = viewport.height
+  viewport.bufferContext = viewport.bufferCanvas.getContext('2d', {
+    alpha: false,
+  })
+  viewport.bufferContext.imageSmoothingEnabled = false
+  viewport.bufferContext.font = 'bold 14px sans-serif'
+  viewport.bufferContext.fillStyle = '#ffffff'
+  viewport.bufferContext.textBaseline = 'top'
+  viewport.frameImageData = viewport.bufferContext.createImageData(
+    viewport.width,
+    viewport.height,
+  )
+  viewport.frameBytes = viewport.frameImageData.data
+}
+
+const resizeViewport = (viewport) => {
+  const dimensions = getViewportDimensions(
+    viewport.screenWidth,
+    viewport.screenHeight,
+  )
+
+  viewport.screenWidth = dimensions.screenWidth
+  viewport.screenHeight = dimensions.screenHeight
+  viewport.width = dimensions.width
+  viewport.height = dimensions.height
+  viewport.widthHalf = viewport.width / 2
+  viewport.heightHalf = viewport.height / 2
+  viewport.pixels = new Int32Array(viewport.width * viewport.height)
+  viewport.lightmap = new Uint8ClampedArray(viewport.width * viewport.height)
+
+  if (viewport.canvas) {
+    viewport.canvas.width = viewport.screenWidth
+    viewport.canvas.height = viewport.screenHeight
+  }
+
+  if (viewport.screenContext) {
+    viewport.screenContext = viewport.canvas.getContext('2d', { alpha: false })
+    viewport.screenContext.imageSmoothingEnabled = false
+  }
+
+  if (viewport.bufferCanvas) {
+    configureBufferContext(viewport)
+  }
+}
 
 const mountViewport = (viewport) => {
   if (viewport.mounted || typeof document === 'undefined') {
@@ -18,31 +89,29 @@ const mountViewport = (viewport) => {
   viewport.canvas.width = viewport.screenWidth
   viewport.canvas.height = viewport.screenHeight
   viewport.canvas.style.display = 'block'
-  viewport.canvas.style.margin = '24px auto'
+  viewport.canvas.style.height = '100vh'
   viewport.canvas.style.imageRendering = 'pixelated'
   viewport.canvas.style.backgroundColor = '#000'
+  viewport.canvas.style.left = '0'
+  viewport.canvas.style.position = 'fixed'
+  viewport.canvas.style.top = '0'
+  viewport.canvas.style.width = '100vw'
 
   document.body.style.margin = '0'
   document.body.style.backgroundColor = '#111'
+  document.body.style.overflow = 'hidden'
   document.body.appendChild(viewport.canvas)
 
   viewport.screenContext = viewport.canvas.getContext('2d', { alpha: false })
   viewport.screenContext.imageSmoothingEnabled = false
 
   viewport.bufferCanvas = document.createElement('canvas')
-  viewport.bufferCanvas.width = viewport.width
-  viewport.bufferCanvas.height = viewport.height
-  viewport.bufferContext = viewport.bufferCanvas.getContext('2d', {
-    alpha: false,
-  })
-  viewport.bufferContext.font = 'bold 14px sans-serif'
-  viewport.bufferContext.fillStyle = '#ffffff'
-  viewport.bufferContext.textBaseline = 'top'
-  viewport.frameImageData = viewport.bufferContext.createImageData(
-    viewport.width,
-    viewport.height,
-  )
-  viewport.frameBytes = viewport.frameImageData.data
+  configureBufferContext(viewport)
+  viewport.handleResize = () => {
+    resizeViewport(viewport)
+  }
+  globalThis.addEventListener('resize', viewport.handleResize)
+  resizeViewport(viewport)
   viewport.mounted = true
 }
 
@@ -142,6 +211,7 @@ export const createViewportResource = ({
     heightHalf: height / 2,
     isFullyLit: false,
     lightmap: new Uint8ClampedArray(width * height),
+    handleResize: null,
     mounted: false,
     pixels: new Int32Array(width * height),
     randomState: createSeededRandom(4),
