@@ -2,7 +2,7 @@ import { clearEvents } from '../ecs/world.js'
 import { completeFrame, ensureViewportMounted } from '../render/viewport.js'
 import { combatSystem, prepareCombatStateSystem } from './combat.js'
 import { updatePlayerAimSystem, updatePlayerMovementSystem } from './player.js'
-import { renderGameplaySystem } from './render.js'
+import { renderAttractSystem, renderGameplaySystem } from './render.js'
 import {
   advanceTimersSystem,
   applyPendingSceneAction,
@@ -30,6 +30,8 @@ export const runFramePipeline = (world) => {
     if (applyPendingSceneAction(world)) {
       return
     }
+  } else {
+    renderAttractSystem(world, viewport)
   }
 
   decaySessionSystem(world)

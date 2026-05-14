@@ -23,6 +23,7 @@ uniform float u_hurt_amount;
 uniform float u_bonus_amount;
 uniform float u_noise_boost;
 uniform float u_noise_seed;
+uniform float u_scene_dim;
 uniform float u_static_amount;
 
 float hash12(vec2 point) {
@@ -52,7 +53,7 @@ void main() {
       ))
     )
   );
-  vec3 lit_scene = scene * light + vec3(noise);
+  vec3 lit_scene = (scene * light + vec3(noise)) * u_scene_dim;
   vec3 color = mix(lit_scene, vec3(static_noise), u_static_amount);
 
   color.r = mix(color.r, 1.0, u_hurt_amount);
@@ -202,6 +203,7 @@ export const initializePostProcess = (viewport) => {
       noiseBoost: gl.getUniformLocation(program, 'u_noise_boost'),
       noiseSeed: gl.getUniformLocation(program, 'u_noise_seed'),
       renderSize: gl.getUniformLocation(program, 'u_render_size'),
+      sceneDim: gl.getUniformLocation(program, 'u_scene_dim'),
       scene: gl.getUniformLocation(program, 'u_scene'),
       staticAmount: gl.getUniformLocation(program, 'u_static_amount'),
     },
@@ -272,7 +274,8 @@ export const drawPostProcess = (viewport, session) => {
   )
   gl.uniform1f(postProcess.uniforms.noiseSeed, viewport.frameIndex + 1)
   gl.uniform2f(postProcess.uniforms.renderSize, viewport.width, viewport.height)
-  gl.uniform1f(postProcess.uniforms.staticAmount, session.started ? 0 : 1)
+  gl.uniform1f(postProcess.uniforms.sceneDim, session.started ? 1 : 0.3)
+  gl.uniform1f(postProcess.uniforms.staticAmount, session.started ? 0 : 0.32)
 
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   return true

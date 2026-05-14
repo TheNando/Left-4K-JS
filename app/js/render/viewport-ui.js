@@ -223,16 +223,8 @@ const drawBufferToScreen = (viewport) => {
   )
 }
 
-const clearSceneBuffers = (viewport) => {
-  viewport.pixels.fill(0)
-  viewport.lightmap.fill(0)
-}
-
 const drawFallbackFrame = (viewport, session) => {
   clearOverlay(viewport)
-  if (!session.started) {
-    clearSceneBuffers(viewport)
-  }
   applyLightingAndNoise(viewport, session)
   drawHudToPixels(viewport, session)
   writeSceneToBuffer(viewport)
@@ -243,9 +235,6 @@ const drawFallbackFrame = (viewport, session) => {
 export const completeFrame = (viewport, session) => {
   viewport.frameIndex += 1
   drawStatusText(viewport, session)
-  if (!session.started) {
-    clearSceneBuffers(viewport)
-  }
   writeSceneToBuffer(viewport)
   writeLightmapToBuffer(viewport)
 
