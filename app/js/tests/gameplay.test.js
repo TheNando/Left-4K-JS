@@ -45,6 +45,32 @@ Deno.test('player movement respects open space and border wall collisions', () =
   assertEquals(blocked.x, 7)
 })
 
+Deno.test('most recently pressed opposite direction wins for player movement', () => {
+  const world = createWorld()
+  resetWorld(world)
+  world.resources.session.started = true
+  world.resources.scene.mode = 'playing'
+
+  const player = world.resources.spawn.playerEntity
+  const start = { ...getComponent(world, 'position', player) }
+
+  world.resources.input.keys.KeyA = true
+  world.resources.input.keyPressOrder.KeyA = 1
+  world.resources.input.keys.KeyD = true
+  world.resources.input.keyPressOrder.KeyD = 2
+  runFrame(world)
+
+  const movedRight = { ...getComponent(world, 'position', player) }
+  assert(movedRight.x > start.x)
+
+  world.resources.input.keys.KeyA = true
+  world.resources.input.keyPressOrder.KeyA = 3
+  runFrame(world)
+
+  const movedLeft = getComponent(world, 'position', player)
+  assert(movedLeft.x < movedRight.x)
+})
+
 Deno.test('combat marks the targeted monster as damaged and consumes ammo', () => {
   const world = createWorld()
   resetWorld(world)

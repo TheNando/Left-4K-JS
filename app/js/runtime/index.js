@@ -1,6 +1,9 @@
 import { createWorld as createEcsWorld } from '../ecs/world.js'
 import { getPointerPosition } from '../render/viewport.js'
-import { clearHeldInputState, resetInputFrameState } from '../resources/index.js'
+import {
+  clearHeldInputState,
+  resetInputFrameState,
+} from '../resources/index.js'
 import { runFramePipeline } from '../systems/frame.js'
 import { resetGame } from './level.js'
 
@@ -24,6 +27,8 @@ export const registerInput = (world) => {
 
   globalThis.addEventListener('keydown', (event) => {
     if (!input.keys[event.code]) {
+      input.keyPressSerial += 1
+      input.keyPressOrder[event.code] = input.keyPressSerial
       if (event.code === 'KeyR') {
         input.reloadPressedFrame = true
       }
@@ -36,6 +41,7 @@ export const registerInput = (world) => {
 
   globalThis.addEventListener('keyup', (event) => {
     input.keys[event.code] = false
+    delete input.keyPressOrder[event.code]
   })
 
   globalThis.addEventListener('mousedown', (event) => {

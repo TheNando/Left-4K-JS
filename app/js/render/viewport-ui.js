@@ -118,6 +118,10 @@ const writeLightmapToBuffer = (viewport) => {
 }
 
 const drawTextToBuffer = (viewport, context) => {
+  if (!context) {
+    return
+  }
+
   for (const text of viewport.textQueue) {
     context.fillText(text.text, text.x, text.y)
   }

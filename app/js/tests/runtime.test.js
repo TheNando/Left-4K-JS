@@ -51,6 +51,7 @@ Deno.test('blur clears held movement and trigger input to prevent stuck actions'
     listeners.get('blur')()
 
     assertEquals(world.resources.input.keys.KeyD, undefined)
+    assertEquals(world.resources.input.keyPressOrder.KeyD, undefined)
     assertEquals(world.resources.input.triggerDown, false)
   } finally {
     globalThis.addEventListener = originalAddEventListener

@@ -46,6 +46,8 @@ export const resetSceneResource = (scene) => {
 }
 
 export const createInputResource = (viewport) => ({
+  keyPressOrder: {},
+  keyPressSerial: 0,
   keys: {},
   lightToggleRequested: false,
   pointer: {
@@ -68,6 +70,7 @@ export const resetInputFrameState = (input) => {
 
 export const clearHeldInputState = (input) => {
   input.keys = {}
+  input.keyPressOrder = {}
   input.triggerDown = false
 }
 

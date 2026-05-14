@@ -2,6 +2,32 @@ import { getComponent, setComponent } from '../ecs/world.js'
 import * as mapApi from '../map/index.js'
 import { nextRandomInt } from '../Utils.js'
 
+const getAxisMovement = (input, negativeCode, positiveCode) => {
+  const negativeHeld = !!input.keys[negativeCode]
+  const positiveHeld = !!input.keys[positiveCode]
+
+  if (negativeHeld && !positiveHeld) {
+    return -1
+  }
+
+  if (positiveHeld && !negativeHeld) {
+    return 1
+  }
+
+  if (!negativeHeld && !positiveHeld) {
+    return 0
+  }
+
+  const negativeOrder = input.keyPressOrder[negativeCode] ?? 0
+  const positiveOrder = input.keyPressOrder[positiveCode] ?? 0
+
+  if (negativeOrder === positiveOrder) {
+    return 0
+  }
+
+  return positiveOrder > negativeOrder ? 1 : -1
+}
+
 const moveEntity = (world, entity, movement) => {
   const map = world.resources.map
   const position = getComponent(world, 'position', entity)
@@ -58,10 +84,8 @@ export const doOneMovementIteration = (
 
   if (getComponent(world, 'playerControlled', entity)) {
     const input = world.resources.input
-    if (input.keys.KeyA) movement.x -= 1
-    if (input.keys.KeyD) movement.x += 1
-    if (input.keys.KeyW) movement.y -= 1
-    if (input.keys.KeyS) movement.y += 1
+    movement.x = getAxisMovement(input, 'KeyA', 'KeyD')
+    movement.y = getAxisMovement(input, 'KeyW', 'KeyS')
   } else {
     const aggro = getComponent(world, 'aggro', entity)
     if (aggro.rage < 8) {
