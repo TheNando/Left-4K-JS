@@ -1,0 +1,22 @@
+export const PLAYER_SLOT = 0
+export const SPECIAL_MONSTER_START_SLOT = 255
+export const SPECIAL_MONSTER_COUNT = 17
+export const TOTAL_MONSTERS = SPECIAL_MONSTER_START_SLOT + SPECIAL_MONSTER_COUNT
+
+export const MAP_WIDTH = 1024
+export const MAP_HEIGHT = 1024
+
+export const VIEWPORT_WIDTH = 240
+export const VIEWPORT_HEIGHT = 240
+export const VIEWPORT_WIDTH_HALF = VIEWPORT_WIDTH / 2
+export const VIEWPORT_HEIGHT_HALF = VIEWPORT_HEIGHT / 2
+
+export const SCREEN_WIDTH = VIEWPORT_WIDTH * 2
+export const SCREEN_HEIGHT = VIEWPORT_HEIGHT * 2
+
+export const PLAYER_ARCHETYPE_ID = 'survivor'
+export const DEFAULT_LOADOUT_ID = 'starter'
+export const REGULAR_MONSTER_ARCHETYPE_ID = 'zombie'
+export const SPECIAL_MONSTER_ARCHETYPE_ID = 'special-zombie'
+
+export const PIXEL_PLAYER_TRAIL = 0x808080

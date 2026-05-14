@@ -17,6 +17,11 @@
     "singleQuote": true,
     "proseWrap": "preserve"
   },
+  "lint": {
+    "exclude": [
+      "app/js/Left4kDead.js"
+    ]
+  },
   "compilerOptions": {
     "checkJs": false
   }

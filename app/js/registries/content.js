@@ -1,0 +1,137 @@
+import {
+  DEFAULT_LOADOUT_ID,
+  PIXEL_PLAYER_TRAIL,
+  PLAYER_ARCHETYPE_ID,
+  REGULAR_MONSTER_ARCHETYPE_ID,
+  SPECIAL_MONSTER_ARCHETYPE_ID,
+} from '../runtime/constants.js'
+
+export const createRegistries = () => ({
+  playerArchetypes: {
+    [PLAYER_ARCHETYPE_ID]: {
+      id: PLAYER_ARCHETYPE_ID,
+      components: {
+        active: true,
+        actorKind: 'player',
+        collision: { radius: 3 },
+        damageState: { pending: 0 },
+        facing: 0,
+        healthOrProgress: { activity: 1 },
+        playerControlled: true,
+        renderable: {
+          animationFrameDivisor: 4,
+          paletteIndex: 0,
+          specialParity: 0,
+          spriteFamily: 'player',
+        },
+        savedMapPixel: PIXEL_PLAYER_TRAIL,
+        spriteFrame: 0,
+        velocityOrMoveIntent: { x: 0, y: 0 },
+        weapon: {
+          bulletTraceRange: 120,
+          longShootDelay: 2,
+          shortShootDelay: 1,
+          spread: 0.2,
+        },
+      },
+      tags: ['actor', 'player', 'playerAimControlled'],
+    },
+  },
+  loadouts: {
+    [DEFAULT_LOADOUT_ID]: {
+      id: DEFAULT_LOADOUT_ID,
+      ammoCarrier: {
+        ammoEmpty: 220,
+        ammoFull: 20,
+        clipReloadCost: 10,
+        clipsEmpty: 220,
+        clipsFull: 20,
+        shotCost: 4,
+      },
+      session: {
+        ammo: 20,
+        clips: 20,
+        damage: 20,
+        shootDelay: 0,
+      },
+      tags: ['default-loadout'],
+      weapon: {
+        bulletTraceRange: 120,
+        longShootDelay: 2,
+        shortShootDelay: 1,
+        spread: 0.2,
+      },
+    },
+  },
+  monsterArchetypes: {
+    [REGULAR_MONSTER_ARCHETYPE_ID]: {
+      id: REGULAR_MONSTER_ARCHETYPE_ID,
+      components: {
+        active: false,
+        actorKind: 'monster',
+        aggro: { rage: 0 },
+        collision: { radius: 3 },
+        damageState: { pending: 0 },
+        facing: 0,
+        healthOrProgress: { activity: 0 },
+        renderable: {
+          animationFrameDivisor: 4,
+          paletteIndex: 1,
+          specialParity: 0,
+          spriteFamily: 'monster',
+        },
+        savedMapPixel: 0,
+        spawnProfile: {
+          activation: 'early-or-rush',
+          despawnDistanceSquared: 340 * 340,
+          minimumSpawnDistanceSquared: 180 * 180,
+        },
+        spriteFrame: 0,
+        velocityOrMoveIntent: { x: 0, y: 0 },
+        wander: { direction: 12 },
+      },
+      tags: [
+        'actor',
+        'monster',
+        'canBite',
+        'canTakeBulletDamage',
+        'canWander',
+        'despawnOutOfView',
+      ],
+    },
+    [SPECIAL_MONSTER_ARCHETYPE_ID]: {
+      id: SPECIAL_MONSTER_ARCHETYPE_ID,
+      components: {
+        active: false,
+        actorKind: 'monster',
+        aggro: { rage: 0 },
+        collision: { radius: 3 },
+        damageState: { pending: 0 },
+        facing: 0,
+        healthOrProgress: { activity: 0 },
+        renderable: {
+          animationFrameDivisor: 1,
+          paletteIndex: 17,
+          specialParity: 0,
+          spriteFamily: 'specialMonster',
+        },
+        savedMapPixel: 0,
+        spawnProfile: {
+          activation: 'opening-or-rush',
+          minimumSpawnDistanceSquared: 180 * 180,
+          touchDistanceSquared: 8 * 8,
+        },
+        spriteFrame: 0,
+        velocityOrMoveIntent: { x: 0, y: 0 },
+        wander: { direction: 12 },
+      },
+      tags: [
+        'actor',
+        'monster',
+        'canTakeBulletDamage',
+        'canWander',
+        'specialRewardOnTouch',
+      ],
+    },
+  },
+})

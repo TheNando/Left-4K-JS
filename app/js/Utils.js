@@ -2,7 +2,7 @@ const MULTIPLIER = 1664525
 const INCREMENT = 1013904223
 const MODULUS = 2 ** 32
 
-const normalizeSeed = (seed) => {
+export const normalizeSeed = (seed) => {
   if (Number.isFinite(seed)) {
     return Math.abs(Math.floor(seed)) >>> 0
   }
@@ -10,51 +10,55 @@ const normalizeSeed = (seed) => {
   return Math.floor(Math.random() * MODULUS) >>> 0
 }
 
-export class SeededRandom {
-  constructor(seed) {
-    this.seed = normalizeSeed(seed)
-  }
+export const createSeededRandom = (seed) => ({
+  seed: normalizeSeed(seed),
+})
 
-  next() {
-    this.seed = (Math.imul(this.seed, MULTIPLIER) + INCREMENT) >>> 0
-    return this.seed / MODULUS
-  }
-
-  nextInt(max) {
-    if (max <= 0) {
-      return 0
-    }
-
-    return Math.floor(this.next() * max)
-  }
-
-  setSeed(seed) {
-    this.seed = normalizeSeed(seed)
-  }
-
-  getSeed() {
-    return this.seed
-  }
+export const reseedRandom = (rng, seed) => {
+  rng.seed = normalizeSeed(seed)
+  return rng
 }
 
-const defaultRandom = new SeededRandom()
+export const nextRandom = (rng) => {
+  rng.seed = (Math.imul(rng.seed, MULTIPLIER) + INCREMENT) >>> 0
+  return rng.seed / MODULUS
+}
 
-/**
- * Get the next random number between 0 (inclusive) and 1 (exclusive).
- * @returns {number} A random number between 0 and 1.
- */
-export const random = () => defaultRandom.next()
+export const nextRandomInt = (rng, max) => {
+  if (max <= 0) {
+    return 0
+  }
 
-/**
- * Get a random integer between 0 (inclusive) and max (exclusive).
- * @param {number} max - The exclusive upper bound.
- * @returns {number} A random integer between 0 and max - 1.
- */
-export const randomInt = (max) => defaultRandom.nextInt(max)
+  return Math.floor(nextRandom(rng) * max)
+}
 
-export const setSeed = (seed) => defaultRandom.setSeed(seed)
+const defaultRandom = createSeededRandom()
 
-export const getSeed = () => defaultRandom.getSeed()
+export const random = () => nextRandom(defaultRandom)
+
+export const randomInt = (max) => nextRandomInt(defaultRandom, max)
+
+export const setSeed = (seed) => reseedRandom(defaultRandom, seed)
+
+export const getSeed = () => defaultRandom.seed
+
+export const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+
+export const clonePoint = (point) => ({ x: point.x, y: point.y })
+
+export const createVector = (x = 0, y = 0) => ({ x, y })
+
+export const copyVector = (target, source) => {
+  target.x = source.x
+  target.y = source.y
+  return target
+}
+
+export const distanceSquared = (a, b) => {
+  const dx = a.x - b.x
+  const dy = a.y - b.y
+  return dx * dx + dy * dy
+}
 
 export const isPointInBounds = (bounds, point) =>
   point.x > bounds.x &&
