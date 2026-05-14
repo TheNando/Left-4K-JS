@@ -1,7 +1,7 @@
 class UserInput {
   constructor() {
     this.k = {};
-    this.mouseEvent = null;
+    this.mouseEvent = { x: 0, y: 0 };
     this.triggerPressed = false;
   }
 
